@@ -125,14 +125,14 @@ func moveDir(src, dst string) error {
 	if err == nil || !errors.Is(err, syscall.EXDEV) {
 		return err
 	}
-	if err := copyTree(src, dst); err != nil {
+	if err := copyDir(src, dst); err != nil {
 		os.RemoveAll(dst)
 		return err
 	}
 	return os.RemoveAll(src)
 }
 
-func copyTree(src, dst string) error {
+func copyDir(src, dst string) error {
 	return filepath.Walk(src, func(p string, fi os.FileInfo, err error) error {
 		if err != nil {
 			return err
