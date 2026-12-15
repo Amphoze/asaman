@@ -143,6 +143,9 @@ func copyTree(src, dst string, skip map[string]bool) error {
 		if d.IsDir() {
 			return os.MkdirAll(filepath.Join(dst, rel), 0o755)
 		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("non-regular file %s not allowed", rel)
+		}
 		if skip[filepath.ToSlash(rel)] {
 			return nil
 		}
@@ -273,6 +276,12 @@ func Upload(names []string, o UploadOpts, in io.Reader, w io.Writer) (string, er
 		res, err := Scan(sources[i])
 		if err != nil {
 			return "", err
+		}
+		// Re-check Hits at copy time: the source may have changed while the
+		// confirm prompt waited on the human, so the preflight scan is stale.
+		// Never push a secret that appeared after the preview.
+		if len(res.Hits) > 0 && !o.AllowSecrets {
+			return "", fmt.Errorf("skill %q: possible secrets in %s appeared since preview (use --allow-secrets to override)", n, strings.Join(res.Hits, ", "))
 		}
 		if err := copyTree(sources[i], filepath.Join(repo, n), toSet(res.Excluded)); err != nil {
 			return "", err
