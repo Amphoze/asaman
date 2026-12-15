@@ -27,7 +27,7 @@ func TestListFormats(t *testing.T) {
 		}
 	}
 	// aligned: descriptions start at the same column
-	l := strings.Split(strings.TrimSpace(out), "\n")
+	l := strings.Split(strings.TrimRight(out, "\n"), "\n")
 	if strings.Index(l[0], "Bar") != strings.Index(l[1], "Qux") {
 		t.Errorf("not aligned: %q", out)
 	}
