@@ -24,6 +24,8 @@ usage: asaman <command> [args]
   setup --init-project <dir>   scaffold a new AGENTS/ dir (ignores secrets/)
   serve [--port N]   local observatory UI (loopback only)
   import-csess [--from db]     import csess favourites/tags/notes
+  skills <list|add|upload>     share skills via the GitHub-backed repo
+  completion <bash|zsh>        print a shell-completion script
   version
 
 global: --config <path>  (default: ~/Projects/AGENTS/asaman.toml or $ASAMAN_CONFIG)`
@@ -60,6 +62,11 @@ func Run(args []string) int {
 		return runServe(cfg, rest)
 	case "import-csess":
 		return runImport(cfg, rest)
+	// keep in sync with internal/skills/completion.go verb list
+	case "skills":
+		return runSkills(cfg, rest)
+	case "completion":
+		return runCompletion(rest)
 	default:
 		fmt.Println(usage)
 		return 2

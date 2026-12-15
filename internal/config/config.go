@@ -30,6 +30,8 @@ type Config struct {
 	MetaStore    string              `toml:"meta_store"`
 	CacheDB      string              `toml:"cache_db"`
 	IndexDensity string              `toml:"index_density"`
+	SkillsRepo   string              `toml:"skills_repo"`
+	SkillsBranch string              `toml:"skills_branch"`
 	Agents       map[string]AgentCfg `toml:"agents"`
 }
 
@@ -74,6 +76,12 @@ func Load(path string) (*Config, error) {
 		// valid
 	default:
 		return nil, fmt.Errorf("config: invalid index_density %q (want full, hybrid, or names)", c.IndexDensity)
+	}
+	if c.SkillsRepo == "" {
+		c.SkillsRepo = "amphoze/skills"
+	}
+	if c.SkillsBranch == "" {
+		c.SkillsBranch = "master"
 	}
 	for name, a := range c.Agents {
 		a.Sessions = expandAll(a.Sessions)
