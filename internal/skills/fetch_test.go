@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -160,5 +161,24 @@ func TestSanitizeStripsEscape(t *testing.T) {
 	}
 	if g := Sanitize("x\x1b]0;title\x07y\n"); g != "xy" {
 		t.Errorf("got %q", g)
+	}
+}
+
+// Real GNU-tar PAX 1.0 sparse archive (~450 B compressed, w/foo/big declares 300 MiB).
+// capReader only counts physical bytes, so the cap must also bound declared sizes.
+const sparseTgzB64 = "H4sIAAAAAAAAA+2X3U7CMBTHd72n2BOMtqcfcMGtH5EYE+IDVKk6wxjZMCM8vd0WdI4xQNlQOb+bQ3pYTpv2/z+t37vTyyujJyZOeqnTCsQiOc+jpRoJBeZQAZQwrrhSDqHE/nC8ZTvT+cpbstCxnUoXtX4hQLxwEYRmSNVAARekr3wQbCC4oMK1Wd2YfdyePfXKkH1Ie+3XyDSulMgiVYKU45qK/pkA4nii/al96l+H85doZbb+b1e+am5/hLTs/09R1EaNw/2fUsbQ/7ug3v9l7uHqW/6//vbUK0P2Ic1E33IPONz/ASig/3dBsf+lHjC+uR6N/HByxBqH+z8DG9D/O6De/5WUSgLd4v+l7lDj/+tvT70yZB8K/bcg+hK5/iVv8P+q/u1Zsv7fiSbP3P+XqNOzZqP/PwTPx66xq/8D4dX3X2YX2P87gDHv8vbeT+Y6Towf6tcoHlK3MhrM7Chx2aA8OtO28xfHx54ZF6CcjI2eJsHKDMF6uWJ9Qtz6m4ZofGmKxpuGwJfmjyk20O7cON+4i2BqfCoplxyOZgU7+j/dfP8pxjj2/y6wd/wPhRJUEoIgCIIgCIIgyL/lHS8xDmsAKAAA"
+
+func TestExtractToSparseBomb(t *testing.T) {
+	raw, _ := base64.StdEncoding.DecodeString(sparseTgzB64)
+	p := filepath.Join(t.TempDir(), "s.tgz")
+	if err := os.WriteFile(p, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dest := t.TempDir()
+	if _, err := ExtractTo(p, dest, nil, Limits{1 << 20, 100}); err == nil {
+		t.Fatal("sparse bomb accepted")
+	}
+	if es, _ := os.ReadDir(dest); len(es) != 0 {
+		t.Fatalf("partial output: %v", es)
 	}
 }

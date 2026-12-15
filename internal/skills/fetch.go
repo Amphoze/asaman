@@ -228,6 +228,7 @@ func scan(tgzPath string, want map[string]bool, lim Limits) ([]plan, []string, e
 	var plans []plan
 	seen := map[string]bool{}
 	var tops []string
+	var logical int64 // sum of declared sizes: sparse (PAX 1.0) holes inflate past the capReader
 	for n := 0; ; n++ {
 		h, err := tr.Next()
 		if err == io.EOF {
@@ -255,6 +256,9 @@ func scan(tgzPath string, want map[string]bool, lim Limits) ([]plan, []string, e
 		}
 		switch h.Typeflag {
 		case tar.TypeReg:
+			if logical += h.Size; h.Size < 0 || logical > lim.MaxBytes {
+				return nil, nil, errTooBig
+			}
 			if _, err := io.Copy(io.Discard, tr); err != nil { // enforces byte cap
 				return nil, nil, err
 			}
