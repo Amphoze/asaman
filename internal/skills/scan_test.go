@@ -85,3 +85,27 @@ func TestScanClean(t *testing.T) {
 		t.Errorf("want clean, got %+v", r)
 	}
 }
+
+func TestScanMissesRegression(t *testing.T) {
+	d := t.TempDir()
+	c := map[string]string{
+		"aligned.conf": "secret            = \"abcdefghijklmnopqrstuvwxyz123456\"\n",
+		"pw.txt":       "password=Xk29dLqPz81mNcVb7TrYhGs\n",
+		"gh.txt":       "x ghp_abcdefghijklmnopqrstuvwxyz0123456789\n",
+		"sk.txt":       "K=sk-proj-abcdefghijklmnopqrstuvwxyz0123\n",
+		"asia.txt":     "ASIAABCDEFGHIJKLMNOP\n",
+		"jwt.txt":      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijk\n",
+	}
+	for k, v := range c {
+		if err := os.WriteFile(filepath.Join(d, k), []byte(v), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := Scan(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Hits) != len(c) {
+		t.Fatalf("missed secrets: hits=%v", r.Hits)
+	}
+}
