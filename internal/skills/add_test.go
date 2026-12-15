@@ -103,3 +103,16 @@ func TestAddSkipsExisting(t *testing.T) {
 		t.Fatalf("no notice: %q", w.String())
 	}
 }
+
+func TestAddDuplicateNamesForce(t *testing.T) {
+	h, _ := setup(t)
+	h2 := Harness{Name: "h2", SkillsDir: filepath.Join(t.TempDir(), "skills")}
+	os.MkdirAll(filepath.Join(h.SkillsDir, "foo"), 0o755)
+	os.WriteFile(filepath.Join(h.SkillsDir, "foo", "SKILL.md"), []byte("OLD"), 0o644)
+	if err := Add(fixtureClient(t), "o/r", "master", []string{"foo", "foo"}, []Harness{h, h2}, true, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(h2.SkillsDir, "foo", "SKILL.md")); err != nil {
+		t.Fatal("second harness not installed")
+	}
+}

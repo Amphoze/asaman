@@ -26,11 +26,19 @@ func Add(client *http.Client, slug, branch string, names []string, harnesses []H
 		return errors.New("no skill names given")
 	}
 	want := map[string]bool{}
+	var uniq []string
 	for _, n := range names {
 		if err := ValidName(n); err != nil {
 			return fmt.Errorf("skill %q: %w", n, err)
 		}
+		if !want[n] {
+			uniq = append(uniq, n)
+		}
 		want[n] = true
+	}
+	names = uniq
+	if force && !filepath.IsAbs(backupRoot) {
+		return fmt.Errorf("cannot resolve a home directory for backups (backup root %q is relative)", backupRoot)
 	}
 	tgz, cleanup, err := Download(client, slug, branch)
 	if err != nil {
