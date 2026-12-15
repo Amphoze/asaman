@@ -19,6 +19,22 @@ const skillsUsage = `usage: asaman skills <list|add|upload> [args]
 // slugRe matches a GitHub owner/repo slug; rejects path-ish or injection values.
 var slugRe = regexp.MustCompile(`^[\w.-]+/[\w.-]+$`)
 
+// boolFlag reports whether --<name> is present and returns args with every
+// occurrence removed. Unlike flagVal it never consumes a following token, so a
+// boolean flag placed before a positional (e.g. `--force review-loop`) does not
+// swallow the positional.
+func boolFlag(args []string, name string) (present bool, rest []string) {
+	flag := "--" + name
+	for _, a := range args {
+		if a == flag {
+			present = true
+			continue
+		}
+		rest = append(rest, a)
+	}
+	return
+}
+
 // skillsRepo resolves the shared-skills slug/branch from config, falling back to
 // the built-in defaults when no config is available.
 func skillsRepo(cfgPath string) (slug, branch string) {
@@ -70,7 +86,7 @@ func runSkills(cfgPath string, args []string) int {
 		}
 		return 0
 	case "add":
-		_, force, names := flagVal(rest, "force")
+		force, names := boolFlag(rest, "force")
 		if err := skills.Add(client, slug, branch, names, skills.Detect(), force, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, "skills add:", err)
 			return 1
@@ -78,9 +94,9 @@ func runSkills(cfgPath string, args []string) int {
 		return 0
 	case "upload":
 		from, _, r1 := flagVal(rest, "from")
-		_, yes, r2 := flagVal(r1, "yes")
-		_, dry, r3 := flagVal(r2, "dry-run")
-		_, allow, names := flagVal(r3, "allow-secrets")
+		yes, r2 := boolFlag(r1, "yes")
+		dry, r3 := boolFlag(r2, "dry-run")
+		allow, names := boolFlag(r3, "allow-secrets")
 		fromRoot := from
 		if fromRoot == "" {
 			fromRoot = claudeSkillsRoot()
