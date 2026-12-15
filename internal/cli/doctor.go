@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 )
 
@@ -53,6 +54,12 @@ func runDoctor(cfgPath string, args []string) int {
 		if _, err := os.Stat(app.Cfg.MetaStore + ".corrupt"); err == nil {
 			problems = append(problems, "meta quarantine present: "+app.Cfg.MetaStore+".corrupt (review)")
 		}
+	}
+
+	// gh is only needed for `skills upload`; a failure is a warning, not a
+	// problem — it must not affect the read path's exit code.
+	if err := exec.Command("gh", "api", "user").Run(); err != nil {
+		fmt.Println("doctor: warning: gh not available/authenticated (needed only for 'skills upload')")
 	}
 
 	if len(problems) == 0 {
