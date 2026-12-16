@@ -20,6 +20,10 @@ Pure-Go / cgo-free (static binary). Config: `AGENTS/asaman.toml` (or `--config`,
 | `asaman setup --init-project <dir>` | scaffold a new `AGENTS/` (its `.gitignore` ignores `secrets/`) |
 | `asaman serve [--port N]` | local "observatory" UI — **loopback only** |
 | `asaman import-csess [--from db]` | import csess favourites/tags/notes (exact-equality) |
+| `asaman skills list` | list skills in the shared repo (`amphoze/skills`, no auth) |
+| `asaman skills add <name>… [--force]` | install skills into detected harnesses (Claude Code, Codex) |
+| `asaman skills upload <name>… [--from <dir>] [--yes] [--dry-run] [--allow-secrets]` | open a PR adding/updating skills (needs `gh`; secret-scanned) |
+| `asaman completion <bash\|zsh>` | print a shell-completion script |
 
 ## Design highlights
 - **Deterministic derivations:** sessions + memory indexed into `~/.cache/asaman/index.db` (SQLite/FTS5, pure-Go modernc), rebuilt from source via hash-inventory reconciliation.
